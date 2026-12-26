@@ -4,23 +4,36 @@ Local Docker + Python environment for the Kafka streaming layer.
 
 ## Architecture (Current Phase: Kafka Layer)
 
-1. **Your Transaction Simulator** (`src/simulator/producer.py`) → publishes JSON events to `localhost:9092` (`transactions.raw`).
-2. **Apache Kafka (KRaft)** in Docker (no ZooKeeper) + automatic topic creation (`transactions.raw`, 3 partitions).
+1. **Your Transaction Simulator** (`streaming/simulator/trans_sim.py` + `producer.py`) → publishes JSON events to `localhost:9092` (`transactions.raw`).
+2. **Apache Kafka (KRaft)** + **Postgres** + **Apache Airflow** in a single root `docker-compose.yml`.
 3. **Kafka UI** at `http://localhost:8080` to inspect messages, partitions, and consumer lag.
+4. **Airflow UI** at `http://localhost:8081` (`airflow/dags/`).
 
-*(Next phases: Kafka → Databricks Bronze Delta consumer, Docker Airflow stack, and Databricks Serverless Spark Silver/Gold job.)*
+*(Next phases: Kafka → Databricks Bronze Delta consumer and Databricks Serverless Spark Silver/Gold job.)*
 
 ## Quickstart
 
-### 1. Start Kafka & Kafka UI
+### 1. Start All Services (Kafka, Kafka UI, Postgres, Airflow)
 
 ```powershell
 docker compose up -d
 ```
 
+Or start just a subset:
+
+```powershell
+# Airflow + Postgres only (no Kafka)
+docker compose up -d airflow-webserver airflow-scheduler
+
+# Kafka + Postgres only (no Airflow)
+docker compose up -d kafka kafka-ui postgres
+```
+
 - Kafka broker (for local Python scripts): `localhost:9092`
-- Kafka broker (for future Docker containers): `kafka:29092`
+- Kafka broker (for Docker containers): `kafka:29092`
 - Kafka UI: `http://localhost:8080`
+- Postgres (for local Python scripts / DB editors): `localhost:5433`
+- Airflow UI: `http://localhost:8081`
 
 ### 2. Activate the Python Virtual Environment
 
@@ -28,10 +41,11 @@ docker compose up -d
 .\.venv\Scripts\Activate.ps1
 ```
 
-Or run your simulator directly with `uv`:
+Or run your simulator and consumer directly with `uv`:
 
 ```powershell
-uv run python src/simulator/producer.py
+uv run python streaming/simulator/trans_sim.py
+uv run python streaming/simulator/consumer.py
 ```
 
 ## Installed Python Packages
